@@ -74,3 +74,17 @@ def test_machine_crud(client):
 def test_demo_rate_limited(client):
     codes = [client.post("/api/demo/machines/9999/overheat").status_code for _ in range(5)]
     assert 429 in codes
+
+
+def test_prune_old_readings(client):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import Reading
+    from app.services import prune_old_readings
+
+    with SessionLocal() as db:
+        m = db.scalar(select(Machine).where(Machine.code == "M-002"))
+        old = datetime.now(timezone.utc) - timedelta(hours=10)
+        db.add(Reading(machine_id=m.id, temperature=50, vibration=1, pressure=5, created_at=old))
+        db.commit()
+        assert prune_old_readings(db, 6) >= 1

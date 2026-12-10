@@ -2,7 +2,7 @@
 
 Five **simulated** industrial machines publish temperature, vibration and pressure over MQTT. A FastAPI backend stores them in PostgreSQL, detects threshold faults, raises maintenance alerts and serves a live dashboard. No real equipment is connected; all data is labelled SIMULATED.
 
-**Live URL:** not deployed yet (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+**Live URL:** not deployed yet. Render Free + Neon setup is ready: see [DEPLOYMENT.md](DEPLOYMENT.md) (`render.yaml`, `Dockerfile.render`).
 
 ![Dashboard, normal](docs/dashboard-normal.png)
 ![Dashboard, overheating simulated](docs/dashboard-overheat.png)
@@ -62,4 +62,5 @@ git remote add origin https://github.com/YOUR_USER/factorypulse.git
 git push -u origin main
 ```
 Verified status: the full Docker Compose stack (API, PostgreSQL, Mosquitto, simulator) was built and run locally, and the unit and end-to-end tests pass against it. Screenshots above were captured from an earlier local run with PostgreSQL and Mosquitto installed natively, same code. Not yet deployed to the cloud.
+
 

@@ -11,7 +11,7 @@ from app.schemas import MachineIn, MachineOut, MachineUpdate, ReadingOut
 from app.security import require_admin
 
 router = APIRouter(prefix="/api/machines", tags=["machines"])
-OFFLINE_AFTER_SECONDS = 15
+OFFLINE_AFTER_SECONDS = 30  # simulator may publish every 10 s on the free tier
 
 
 def latest_reading(db: Session, machine_id: int):
@@ -85,3 +85,4 @@ def machine_readings(machine_id: int, limit: int = Query(60, ge=1, le=500), db: 
         select(Reading).where(Reading.machine_id == machine_id).order_by(Reading.id.desc()).limit(limit)
     ).all()
     return list(reversed(rows))
+

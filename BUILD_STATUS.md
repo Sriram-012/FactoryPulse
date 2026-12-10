@@ -9,3 +9,6 @@ NOT done (blockers): cloud deployment and live URL (needs VPS + domain, see DEPL
 
 Run: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
 Test: export .env values with POSTGRES_HOST/MQTT_HOST=localhost, then `E2E_API_URL=http://localhost:8000 pytest`.
+
+Render prep (2026-12-10): Dockerfile.render + deploy/render/ (supervisord: mosquitto, api, simulator), render.yaml, DATABASE_URL support (postgres:// normalised to psycopg), SIM_INTERVAL=10, RETENTION_HOURS pruning. Built and run locally against Postgres: health ok, overheat works, 9 tests pass. NOT yet deployed on Render; user must enter DATABASE_URL and ADMIN_API_KEY in Render.
+

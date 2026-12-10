@@ -1,5 +1,7 @@
 """Stores a reading, runs fault detection and raises/resolves alerts."""
-from sqlalchemy import select
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import rules
@@ -41,3 +43,11 @@ def process_reading(db: Session, machine: Machine, data: dict) -> Reading:
     machine.status = rules.machine_status(levels)
     db.commit()
     return reading
+
+
+def prune_old_readings(db: Session, hours: int) -> int:
+    """Delete readings older than `hours` to keep the free database small."""
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    result = db.execute(delete(Reading).where(Reading.created_at < cutoff))
+    db.commit()
+    return result.rowcount

@@ -10,11 +10,13 @@ from app import config
 from app.db import SessionLocal
 from app.models import Machine
 from app.schemas import ReadingIn
-from app.services import process_reading
+from app.services import process_reading, prune_old_readings
 
 log = logging.getLogger("factorypulse.mqtt")
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="factorypulse-api")
 connected = False
+message_count = 0
+PRUNE_EVERY = 200  # messages
 
 
 def on_connect(c, userdata, flags, reason_code, properties):
@@ -30,6 +32,8 @@ def on_connect(c, userdata, flags, reason_code, properties):
 def on_disconnect(c, userdata, flags, reason_code, properties):
     global connected
     connected = False
+message_count = 0
+PRUNE_EVERY = 200  # messages
 
 
 def on_message(c, userdata, msg):
@@ -45,6 +49,10 @@ def on_message(c, userdata, msg):
             log.warning("Reading for unknown machine %s", code)
             return
         process_reading(db, machine, data)
+        global message_count
+        message_count += 1
+        if message_count % PRUNE_EVERY == 0:
+            prune_old_readings(db, config.RETENTION_HOURS)
 
 
 def start():
@@ -65,3 +73,4 @@ def stop():
 def publish_command(code: str, action: str) -> bool:
     info = client.publish(config.TOPIC_COMMAND.format(code=code), json.dumps({"action": action}), qos=1)
     return info.rc == mqtt.MQTT_ERR_SUCCESS
+

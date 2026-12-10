@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+# One container for Render Free: Mosquitto (private, 127.0.0.1) + FastAPI + simulator, run by supervisord.
+RUN apt-get update && apt-get install -y --no-install-recommends mosquitto supervisor \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /code
+ENV PYTHONUNBUFFERED=1 MQTT_HOST=127.0.0.1 MQTT_PORT=1883
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app ./app
+COPY simulator ./simulator
+COPY deploy/render /deploy
+RUN sed -i "s/\r$//" /deploy/*.sh /deploy/*.conf && chmod +x /deploy/start-mosquitto.sh && useradd -m appuser
+CMD ["supervisord", "-c", "/deploy/supervisord.conf"]
+
