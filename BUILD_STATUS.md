@@ -1,11 +1,11 @@
 # Build Status
 Last updated: 2026-12-10
 
-Done: backend (app/), simulator, dashboard, Docker files, tests, Postman, docs.
-Verified locally (no Docker on this PC): unit tests, real PostgreSQL + Mosquitto (installed in WSL), e2e test.
-NOT verified: `docker compose` build/run, cloud deployment, live URL, screenshots in README (see docs/).
+Done: backend, simulator, dashboard, Docker files, tests, Postman, docs.
+Verified with Docker Compose (Docker 29.10.1): all 4 services (api, db, mqtt, simulator) healthy; /health = ok/up/up; readings stored in PostgreSQL; overheat button drives M-00x to fault via MQTT command; unit tests 8 passed; end-to-end test passed against the containers; `.env` is git-ignored and not tracked.
+Fixes this session: compose now forces POSTGRES_HOST=db and MQTT_HOST=mqtt for containers; Mosquitto password file creation fixed (rm -f, chown).
 
-Resume:
-1. Install Docker, run `docker compose up -d --build`, then e2e test (see README).
-2. Deploy using DEPLOYMENT.md, then put the verified URL and screenshots into README.
-3. Push to GitHub (README "Push to GitHub").
+NOT done (blockers): cloud deployment and live URL (needs VPS + domain, see DEPLOYMENT.md), GitHub push (needs repo URL), README screenshots were taken from the earlier WSL run, not the Docker run.
+
+Run: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
+Test: export .env values with POSTGRES_HOST/MQTT_HOST=localhost, then `E2E_API_URL=http://localhost:8000 pytest`.

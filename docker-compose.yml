@@ -23,8 +23,9 @@ services:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     # Create the password file from .env at start, then run the broker.
     command: >
-      sh -c "touch /mosquitto/config/passwd &&
+      sh -c "rm -f /mosquitto/config/passwd &&
       mosquitto_passwd -b -c /mosquitto/config/passwd $$MQTT_USER $$MQTT_PASSWORD &&
+      chown mosquitto:mosquitto /mosquitto/config/passwd &&
       exec mosquitto -c /mosquitto/config/mosquitto.conf"
     healthcheck:
       test: ["CMD-SHELL", "mosquitto_sub -h localhost -u $$MQTT_USER -P $$MQTT_PASSWORD -t '$$SYS/broker/uptime' -C 1 -W 3"]
@@ -35,6 +36,9 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      MQTT_HOST: mqtt
     depends_on:
       db: {condition: service_healthy}
       mqtt: {condition: service_healthy}
@@ -45,9 +49,14 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      MQTT_HOST: mqtt
     command: ["python", "-m", "simulator.simulator"]
     depends_on:
       mqtt: {condition: service_healthy}
 
 volumes:
   pgdata:
+
+

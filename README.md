@@ -61,4 +61,5 @@ git add . && git commit -m "Initial commit: FactoryPulse"
 git remote add origin https://github.com/YOUR_USER/factorypulse.git
 git push -u origin main
 ```
-Screenshots were taken from a local run using PostgreSQL and Mosquitto (installed in WSL), not Docker.
+Verified status: the full Docker Compose stack (API, PostgreSQL, Mosquitto, simulator) was built and run locally, and the unit and end-to-end tests pass against it. Screenshots above were captured from an earlier local run with PostgreSQL and Mosquitto installed natively, same code. Not yet deployed to the cloud.
+
