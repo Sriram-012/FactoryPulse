@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creates the broker password file from env vars at start, then runs Mosquitto on localhost only.
 set -e
-rm -f /etc/mosquitto/passwd
-mosquitto_passwd -b -c /etc/mosquitto/passwd "$MQTT_USER" "$MQTT_PASSWORD"
-chown mosquitto /etc/mosquitto/passwd
+umask 077
+rm -f /tmp/mosquitto.passwd
+mosquitto_passwd -b -c /tmp/mosquitto.passwd "$MQTT_USER" "$MQTT_PASSWORD"
 exec mosquitto -c /deploy/mosquitto.conf

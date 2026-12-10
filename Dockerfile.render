@@ -10,5 +10,6 @@ COPY app ./app
 COPY simulator ./simulator
 COPY deploy/render /deploy
 RUN sed -i "s/\r$//" /deploy/*.sh /deploy/*.conf && chmod +x /deploy/start-mosquitto.sh && useradd -m appuser
+EXPOSE 10000
 CMD ["supervisord", "-c", "/deploy/supervisord.conf"]
 

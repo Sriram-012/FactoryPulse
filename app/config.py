@@ -2,27 +2,66 @@
 import os
 import re
 
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
+
 
 def _get(name, default=None):
     return os.getenv(name, default)
 
 
-def _db_url():
-    # Hosted providers (Neon) give postgresql://...; SQLAlchemy needs the psycopg driver name.
-    url = _get("DATABASE_URL")
-    if url:
-        return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
-    return (
-    "postgresql+psycopg://{u}:{p}@{h}:5432/{d}".format(
-        u=_get("POSTGRES_USER", "factorypulse"),
-        p=_get("POSTGRES_PASSWORD", ""),
-        h=_get("POSTGRES_HOST", "localhost"),
-        d=_get("POSTGRES_DB", "factorypulse"),
-    )
+def normalize_database_url(raw: str | None) -> str:
+    """Validate and normalize DATABASE_URL for SQLAlchemy + psycopg without leaking secrets."""
+    if not raw or not raw.strip():
+        return URL.create(
+            "postgresql+psycopg",
+            username=_get("POSTGRES_USER", "factorypulse"),
+            password=_get("POSTGRES_PASSWORD", ""),
+            host=_get("POSTGRES_HOST", "localhost"),
+            port=int(_get("POSTGRES_PORT", "5432")),
+            database=_get("POSTGRES_DB", "factorypulse"),
+        ).render_as_string(hide_password=False)
+
+    cleaned = raw.strip()
+    cleaned = re.sub(r"^DATABASE_URL\s*=\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    cleaned = re.sub(r"^psql\s+", "", cleaned, flags=re.IGNORECASE).strip()
+    while len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ("'", '"'):
+        cleaned = cleaned[1:-1].strip()
+
+    if cleaned.lower().startswith("sqlite:"):
+        try:
+            make_url(cleaned)
+        except ArgumentError:
+            raise ValueError("Invalid sqlite DATABASE_URL format") from None
+        return cleaned
+
+    if not re.match(r"^postgres(?:ql)?(?:\+[a-z0-9_]+)?://", cleaned, flags=re.IGNORECASE):
+        raise ValueError(
+            "Invalid DATABASE_URL: expected postgresql://<user>:<password>@<host>/<database>?sslmode=require"
+        )
+
+    normalized = re.sub(
+        r"^postgres(?:ql)?(?:\+[a-z0-9_]+)?://",
+        "postgresql+psycopg://",
+        cleaned,
+        count=1,
+        flags=re.IGNORECASE,
     )
 
+    try:
+        parsed = make_url(normalized)
+    except ArgumentError:
+        raise ValueError(
+            "Invalid DATABASE_URL format. Expected postgresql://<user>:<password>@<host>/<database>?sslmode=require"
+        ) from None
 
-DATABASE_URL = _db_url()
+    if not parsed.host or not parsed.database:
+        raise ValueError("Invalid DATABASE_URL: missing host or database name")
+
+    return normalized
+
+
+DATABASE_URL = normalize_database_url(_get("DATABASE_URL"))
 MQTT_HOST = _get("MQTT_HOST", "localhost")
 MQTT_PORT = int(_get("MQTT_PORT", "1883"))
 MQTT_USER = _get("MQTT_USER", "")

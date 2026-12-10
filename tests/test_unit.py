@@ -88,3 +88,35 @@ def test_prune_old_readings(client):
         db.add(Reading(machine_id=m.id, temperature=50, vibration=1, pressure=5, created_at=old))
         db.commit()
         assert prune_old_readings(db, 6) >= 1
+
+
+def test_database_url_normalization():
+    import pytest
+
+    from app.config import normalize_database_url
+
+    expected = "postgresql+psycopg://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require"
+    variants = [
+        "postgresql://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require",
+        "postgres://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require",
+        "postgresql+psycopg2://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require",
+        "  'postgresql://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require'  ",
+        "psql 'postgresql://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require'",
+        'DATABASE_URL="postgresql://user:pw@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require"',
+    ]
+    for raw in variants:
+        assert normalize_database_url(raw) == expected
+
+    assert normalize_database_url("sqlite:///test.db") == "sqlite:///test.db"
+
+    secret = "super-secret-pw-999"
+    for bad in [
+        f"not-a-url-{secret}",
+        f"mysql://user:{secret}@host/db",
+        f"postgresql://user:{secret}@host:notaport/db",
+        f"postgresql://user:{secret}@/onlydb",
+        f"postgresql://user:{secret}@onlyhost/",
+    ]:
+        with pytest.raises(ValueError) as exc:
+            normalize_database_url(bad)
+        assert secret not in str(exc.value)
