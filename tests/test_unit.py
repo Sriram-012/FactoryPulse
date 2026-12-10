@@ -120,3 +120,14 @@ def test_database_url_normalization():
         with pytest.raises(ValueError) as exc:
             normalize_database_url(bad)
         assert secret not in str(exc.value)
+
+
+def test_resolve_ipv4_hostaddr():
+    import ipaddress
+
+    from app.db import resolve_ipv4_hostaddr
+
+    addr = resolve_ipv4_hostaddr("localhost", 5432)
+    assert addr is not None and ipaddress.IPv4Address(addr)
+    assert resolve_ipv4_hostaddr("127.0.0.1", 5432) is None
+    assert resolve_ipv4_hostaddr("nonexistent.invalid", 5432) is None

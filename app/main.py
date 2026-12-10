@@ -25,15 +25,17 @@ SEED_MACHINES = [
 ]
 
 
-def init_db(retries: int = 20):
+def init_db(retries: int = 6):
     for attempt in range(retries):
         try:
             Base.metadata.create_all(engine)
             break
-        except Exception:
+        except Exception as exc:
             if attempt == retries - 1:
                 raise
-            time.sleep(2)
+            delay = min(2 ** attempt, 8)
+            logging.warning("Database init attempt %d/%d failed (%s); retrying in %ds", attempt + 1, retries, type(exc).__name__, delay)
+            time.sleep(delay)
     with SessionLocal() as db:
         if db.scalar(select(Machine.id).limit(1)) is None:
             for code, name, loc in SEED_MACHINES:
