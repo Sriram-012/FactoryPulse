@@ -26,7 +26,7 @@ def resolve_ipv4_hostaddr(host: str | None, port: int = 5432) -> str | None:
 _engine_kwargs = {"pool_pre_ping": True}
 if not config.DATABASE_URL.startswith("sqlite:"):
     _engine_kwargs["pool_recycle"] = 300
-    _engine_kwargs["connect_args"] = {"connect_timeout": 10}
+    _engine_kwargs["connect_args"] = {"connect_timeout": 5}
 
 engine = create_engine(config.DATABASE_URL, **_engine_kwargs)
 

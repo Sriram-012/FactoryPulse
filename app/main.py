@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
@@ -48,6 +48,10 @@ async def lifespan(app: FastAPI):
     init_db()
     if config.ENABLE_MQTT:
         mqtt_client.start()
+        for _ in range(40):
+            if mqtt_client.connected:
+                break
+            time.sleep(0.05)
     yield
     if config.ENABLE_MQTT:
         mqtt_client.stop()
@@ -73,11 +77,13 @@ def health():
     except Exception:
         db_ok = False
     mqtt_ok = mqtt_client.connected if config.ENABLE_MQTT else False
-    return {
-        "status": "ok" if db_ok and (mqtt_ok or not config.ENABLE_MQTT) else "degraded",
+    ok = db_ok and (mqtt_ok or not config.ENABLE_MQTT)
+    payload = {
+        "status": "ok" if ok else "degraded",
         "database": "up" if db_ok else "down",
         "mqtt": "up" if mqtt_ok else "down",
     }
+    return JSONResponse(payload, status_code=200 if ok else 503)
 
 
 @app.get("/", include_in_schema=False)
