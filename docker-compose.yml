@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    environment:
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    # Create the password file from .env at start, then run the broker.
+    command: >
+      sh -c "touch /mosquitto/config/passwd &&
+      mosquitto_passwd -b -c /mosquitto/config/passwd $$MQTT_USER $$MQTT_PASSWORD &&
+      exec mosquitto -c /mosquitto/config/mosquitto.conf"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -u $$MQTT_USER -P $$MQTT_PASSWORD -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 10s
+      retries: 6
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db: {condition: service_healthy}
+      mqtt: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  simulator:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "simulator.simulator"]
+    depends_on:
+      mqtt: {condition: service_healthy}
+
+volumes:
+  pgdata:

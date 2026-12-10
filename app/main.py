@@ -1,0 +1,86 @@
+import logging
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select, text
+
+from app import config, mqtt_client
+from app.db import Base, SessionLocal, engine
+from app.models import Machine
+from app.routers import alerts, demo, machines
+
+logging.basicConfig(level=logging.INFO)
+STATIC = Path(__file__).parent / "static"
+
+SEED_MACHINES = [
+    ("M-001", "CNC Milling Machine", "Bay A"),
+    ("M-002", "Hydraulic Press", "Bay A"),
+    ("M-003", "Air Compressor", "Utility Room"),
+    ("M-004", "Conveyor Motor", "Bay B"),
+    ("M-005", "Injection Molder", "Bay C"),
+]
+
+
+def init_db(retries: int = 20):
+    for attempt in range(retries):
+        try:
+            Base.metadata.create_all(engine)
+            break
+        except Exception:
+            if attempt == retries - 1:
+                raise
+            time.sleep(2)
+    with SessionLocal() as db:
+        if db.scalar(select(Machine.id).limit(1)) is None:
+            for code, name, loc in SEED_MACHINES:
+                db.add(Machine(code=code, name=name, location=loc))
+            db.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    if config.ENABLE_MQTT:
+        mqtt_client.start()
+    yield
+    if config.ENABLE_MQTT:
+        mqtt_client.stop()
+
+
+app = FastAPI(
+    title="FactoryPulse API",
+    description="Industrial machine monitoring. All machines and readings are simulated.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+app.include_router(machines.router)
+app.include_router(alerts.router)
+app.include_router(demo.router)
+
+
+@app.get("/health", tags=["health"])
+def health():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    mqtt_ok = mqtt_client.connected if config.ENABLE_MQTT else False
+    return {
+        "status": "ok" if db_ok and (mqtt_ok or not config.ENABLE_MQTT) else "degraded",
+        "database": "up" if db_ok else "down",
+        "mqtt": "up" if mqtt_ok else "down",
+    }
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")

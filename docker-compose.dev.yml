@@ -1,0 +1,6 @@
+# Local testing only: exposes DB and broker on localhost.
+services:
+  db:
+    ports: ["127.0.0.1:5432:5432"]
+  mqtt:
+    ports: ["127.0.0.1:1883:1883"]

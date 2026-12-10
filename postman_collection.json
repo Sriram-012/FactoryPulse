@@ -1,0 +1,24 @@
+{
+  "info": {"name": "FactoryPulse", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8000"},
+    {"key": "adminKey", "value": "PASTE_ADMIN_API_KEY_HERE"},
+    {"key": "machineId", "value": "1"},
+    {"key": "alertId", "value": "1"}
+  ],
+  "item": [
+    {"name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}},
+    {"name": "List machines", "request": {"method": "GET", "url": "{{baseUrl}}/api/machines"}},
+    {"name": "Get machine", "request": {"method": "GET", "url": "{{baseUrl}}/api/machines/{{machineId}}"}},
+    {"name": "Machine readings", "request": {"method": "GET", "url": "{{baseUrl}}/api/machines/{{machineId}}/readings?limit=20"}},
+    {"name": "Create machine (admin)", "request": {"method": "POST", "header": [{"key": "X-API-Key", "value": "{{adminKey}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"code\": \"M-006\", \"name\": \"Test Lathe\", \"location\": \"Bay D\"}"}, "url": "{{baseUrl}}/api/machines"}},
+    {"name": "Update machine (admin)", "request": {"method": "PUT", "header": [{"key": "X-API-Key", "value": "{{adminKey}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"name\": \"Renamed Machine\"}"}, "url": "{{baseUrl}}/api/machines/{{machineId}}"}},
+    {"name": "Delete machine (admin)", "request": {"method": "DELETE", "header": [{"key": "X-API-Key", "value": "{{adminKey}}"}], "url": "{{baseUrl}}/api/machines/{{machineId}}"}},
+    {"name": "Create machine without key (expect 401)", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"code\": \"X-1\", \"name\": \"No key\"}"}, "url": "{{baseUrl}}/api/machines"}},
+    {"name": "List alerts", "request": {"method": "GET", "url": "{{baseUrl}}/api/alerts?active_only=true"}},
+    {"name": "Acknowledge alert (admin)", "request": {"method": "POST", "header": [{"key": "X-API-Key", "value": "{{adminKey}}"}], "url": "{{baseUrl}}/api/alerts/{{alertId}}/acknowledge"}},
+    {"name": "Delete alert (admin)", "request": {"method": "DELETE", "header": [{"key": "X-API-Key", "value": "{{adminKey}}"}], "url": "{{baseUrl}}/api/alerts/{{alertId}}"}},
+    {"name": "Demo: simulate overheat (rate limited)", "request": {"method": "POST", "url": "{{baseUrl}}/api/demo/machines/{{machineId}}/overheat"}},
+    {"name": "Demo: cool down (rate limited)", "request": {"method": "POST", "url": "{{baseUrl}}/api/demo/machines/{{machineId}}/cooldown"}}
+  ]
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactoryPulse - Industrial Machine Monitoring</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>FactoryPulse</h1>
+    <p class="sub">Industrial Machine Monitoring System</p>
+  </div>
+  <div class="health" id="health">Checking services...</div>
+</header>
+<div class="banner">All machines and sensor readings on this dashboard are simulated. No real equipment is connected.</div>
+
+<main>
+  <section>
+    <h2>Machines</h2>
+    <div class="cards" id="machines"></div>
+  </section>
+
+  <section>
+    <h2 id="chartTitle">Sensor history</h2>
+    <p class="muted" id="chartHint">Select a machine to view its last readings.</p>
+    <div class="charts">
+      <div class="chart"><h3>Temperature (C)</h3><canvas id="c-temperature" width="400" height="160"></canvas></div>
+      <div class="chart"><h3>Vibration (mm/s)</h3><canvas id="c-vibration" width="400" height="160"></canvas></div>
+      <div class="chart"><h3>Pressure (bar)</h3><canvas id="c-pressure" width="400" height="160"></canvas></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Maintenance alerts</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Machine</th><th>Sensor</th><th>Severity</th><th>State</th><th>Message</th></tr></thead>
+        <tbody id="alerts"><tr><td colspan="6" class="muted">No alerts.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>Data refreshes every 3 seconds. API documentation: <a href="/docs">/docs</a></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

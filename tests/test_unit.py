@@ -1,0 +1,76 @@
+import json
+
+from sqlalchemy import select
+
+from app import rules
+from app.db import SessionLocal
+from app.models import Alert, Machine
+from app.schemas import ReadingIn
+from app.security import RateLimiter
+from app.services import process_reading
+
+HEADERS = {"X-API-Key": "test-admin-key"}
+
+
+def test_rules_levels():
+    r = rules.evaluate({"temperature": 100, "vibration": 5.5, "pressure": 5})
+    assert r == {"temperature": "critical", "vibration": "warning", "pressure": "normal"}
+    assert rules.machine_status(r) == "fault"
+    assert rules.machine_status({"a": "normal"}) == "normal"
+
+
+def test_reading_validation():
+    try:
+        ReadingIn(temperature=20, vibration=-1, pressure=5)
+        assert False, "should fail"
+    except ValueError:
+        pass
+
+
+def test_rate_limiter():
+    rl = RateLimiter()
+    assert all(rl.check("ip", 2, 10, now=0) for _ in range(2))
+    assert not rl.check("ip", 2, 10, now=1)
+    assert rl.check("ip", 2, 10, now=11)
+
+
+def test_alert_created_then_resolved(client):
+    with SessionLocal() as db:
+        m = db.scalar(select(Machine).where(Machine.code == "M-001"))
+        process_reading(db, m, {"temperature": 100, "vibration": 2, "pressure": 5})
+        alert = db.scalar(select(Alert).where(Alert.machine_id == m.id, Alert.sensor == "temperature"))
+        assert alert.severity == "critical" and not alert.resolved
+        assert m.status == "fault"
+        process_reading(db, m, {"temperature": 100, "vibration": 2, "pressure": 5})
+        assert len(db.scalars(select(Alert).where(Alert.sensor == "temperature")).all()) == 1  # no duplicate
+        process_reading(db, m, {"temperature": 50, "vibration": 2, "pressure": 5})
+        db.refresh(alert)
+        assert alert.resolved and m.status == "normal"
+
+
+def test_seeded_machines_and_health(client):
+    assert len(client.get("/api/machines").json()) == 5
+    assert client.get("/health").json()["database"] == "up"
+
+
+def test_admin_protection(client):
+    body = {"code": "T-100", "name": "Test Lathe"}
+    assert client.post("/api/machines", json=body).status_code == 401
+    assert client.post("/api/machines", json=body, headers={"X-API-Key": "wrong"}).status_code == 401
+
+
+def test_machine_crud(client):
+    body = {"code": "T-200", "name": "Test Lathe", "location": "Lab"}
+    r = client.post("/api/machines", json=body, headers=HEADERS)
+    assert r.status_code == 201
+    mid = r.json()["id"]
+    assert client.post("/api/machines", json=body, headers=HEADERS).status_code == 409
+    assert client.put(f"/api/machines/{mid}", json={"name": "Renamed"}, headers=HEADERS).json()["name"] == "Renamed"
+    assert client.post("/api/machines", json={"code": "bad code!", "name": "x"}, headers=HEADERS).status_code == 422
+    assert client.delete(f"/api/machines/{mid}", headers=HEADERS).status_code == 204
+    assert client.get(f"/api/machines/{mid}").status_code == 404
+
+
+def test_demo_rate_limited(client):
+    codes = [client.post("/api/demo/machines/9999/overheat").status_code for _ in range(5)]
+    assert 429 in codes
