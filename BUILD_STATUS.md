@@ -1,14 +1,19 @@
 # Build Status
+Status: COMPLETE
 Last updated: 2026-12-10
 
-Done: backend, simulator, dashboard, Docker files, tests, Postman, docs.
-Verified with Docker Compose (Docker 29.10.1): all 4 services (api, db, mqtt, simulator) healthy; /health = ok/up/up; readings stored in PostgreSQL; overheat button drives M-00x to fault via MQTT command; unit tests 8 passed; end-to-end test passed against the containers; `.env` is git-ignored and not tracked.
-Fixes this session: compose now forces POSTGRES_HOST=db and MQTT_HOST=mqtt for containers; Mosquitto password file creation fixed (rm -f, chown).
+Live URL: https://factorypulse-9ai7.onrender.com/
+Swagger Docs: https://factorypulse-9ai7.onrender.com/docs
+Health Check: https://factorypulse-9ai7.onrender.com/health
+GitHub: https://github.com/Sriram-012/FactoryPulse
 
-NOT done (blockers): cloud deployment and live URL (needs VPS + domain, see DEPLOYMENT.md), GitHub push (needs repo URL), README screenshots were taken from the earlier WSL run, not the Docker run.
-
-Run: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
-Test: export .env values with POSTGRES_HOST/MQTT_HOST=localhost, then `E2E_API_URL=http://localhost:8000 pytest`.
-
-Render prep (2026-12-10): Dockerfile.render + deploy/render/ (supervisord: mosquitto, api, simulator), render.yaml, DATABASE_URL support (postgres:// normalised to psycopg), SIM_INTERVAL=10, RETENTION_HOURS pruning. Built and run locally against Postgres: health ok, overheat works, 9 tests pass. NOT yet deployed on Render; user must enter DATABASE_URL and ADMIN_API_KEY in Render.
-
+Verified:
+- Backend (FastAPI, SQLAlchemy, psycopg, Paho MQTT), simulator, responsive dashboard, Postman collection, docs, and INTERVIEW_GUIDE.md complete.
+- Local Docker Compose stack (api, db, mqtt, simulator) verified; 11 unit/API tests + 1 real MQTT-to-PostgreSQL end-to-end test passed.
+- Render Free + Neon PostgreSQL deployment live and verified:
+  - GET / -> HTTP 200
+  - GET /docs -> HTTP 200
+  - GET /health -> HTTP 200 {"status":"ok","database":"up","mqtt":"up"}
+  - Live simulated readings active for M-001..M-005
+  - POST /api/demo/machines/1/overheat -> M-001 fault (98.56 C) with vibration:warning and temperature:critical alerts; cooldown verified.
+- Secrets verified excluded from Git (.env untracked and ignored).
